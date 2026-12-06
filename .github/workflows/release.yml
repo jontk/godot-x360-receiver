@@ -66,7 +66,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Cargo.toml Cargo.lock addons/x360_receiver/plugin.cfg
           git add -f addons/x360_receiver/bin/libx360w_godot.dylib
-          git commit -m "release: v$VERSION"
+          # Nothing to commit if the version and the rebuilt binary are unchanged.
+          git diff --cached --quiet || git commit -m "release: v$VERSION"
           git tag "v$VERSION"
           git push origin HEAD:main "v$VERSION"
 
