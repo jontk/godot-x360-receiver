@@ -65,7 +65,10 @@ pub enum Error {
     /// The receiver was found but has no controller interfaces in its configuration.
     NoSlots,
     /// A USB operation failed. `context` says which.
-    Usb { context: &'static str, source: nusb::Error },
+    Usb {
+        context: &'static str,
+        source: nusb::Error,
+    },
     /// A descriptor or endpoint was not what the protocol expects.
     Descriptor(String),
 }
@@ -130,7 +133,10 @@ impl Receiver {
 
         // With no driver bound, macOS leaves the device unconfigured.
         if device.active_configuration().is_err() {
-            device.set_configuration(1).wait().map_err(usb("set configuration"))?;
+            device
+                .set_configuration(1)
+                .wait()
+                .map_err(usb("set configuration"))?;
         }
         let config = device
             .active_configuration()
@@ -159,7 +165,11 @@ impl Receiver {
                     alt.interface_number()
                 )));
             };
-            slots.push(SlotEndpoints { interface_number: alt.interface_number(), ep_in, ep_out });
+            slots.push(SlotEndpoints {
+                interface_number: alt.interface_number(),
+                ep_in,
+                ep_out,
+            });
         }
         if slots.is_empty() {
             return Err(Error::NoSlots);
@@ -204,7 +214,13 @@ impl Receiver {
             threads.push(handle);
         }
 
-        Ok(Self { stop, threads, commands, events, slot_count })
+        Ok(Self {
+            stop,
+            threads,
+            commands,
+            events,
+            slot_count,
+        })
     }
 
     /// Number of controller slots (normally 4).
@@ -317,7 +333,11 @@ impl SlotWorker {
                 let data = &c.buffer[..c.actual_len];
                 if self.trace {
                     let hex: Vec<String> = data.iter().map(|b| format!("{b:02x}")).collect();
-                    eprintln!("[x360w {:8.3}] slot{slot} in  {}", t0.elapsed().as_secs_f64(), hex.join(" "));
+                    eprintln!(
+                        "[x360w {:8.3}] slot{slot} in  {}",
+                        t0.elapsed().as_secs_f64(),
+                        hex.join(" ")
+                    );
                 }
                 let packet = parse_packet(data);
                 for action in tracker.apply(packet, Instant::now()) {
@@ -341,7 +361,10 @@ impl SlotWorker {
             // is a reliable trigger on its own.
             if tracker.poweroff_due(Instant::now()) {
                 if self.trace {
-                    eprintln!("[x360w {:8.3}] slot{slot} guide held {POWEROFF_HOLD_SECS}s: power off", t0.elapsed().as_secs_f64());
+                    eprintln!(
+                        "[x360w {:8.3}] slot{slot} guide held {POWEROFF_HOLD_SECS}s: power off",
+                        t0.elapsed().as_secs_f64()
+                    );
                 }
                 send(&mut ep_out, power_off_command());
             }
@@ -448,18 +471,33 @@ mod tests {
     use protocol::{Packet, Presence};
 
     fn presence(controller: bool) -> Packet {
-        Packet { presence: Some(Presence { controller, headset: false }), state: None }
+        Packet {
+            presence: Some(Presence {
+                controller,
+                headset: false,
+            }),
+            state: None,
+        }
     }
 
     fn state(buttons: u16) -> Packet {
-        Packet { presence: None, state: Some(PadState { buttons: Buttons(buttons), ..Default::default() }) }
+        Packet {
+            presence: None,
+            state: Some(PadState {
+                buttons: Buttons(buttons),
+                ..Default::default()
+            }),
+        }
     }
 
     #[test]
     fn tracker_sequences() {
         use Action::*;
         use SlotEvent::*;
-        let s = |b: u16| PadState { buttons: Buttons(b), ..Default::default() };
+        let s = |b: u16| PadState {
+            buttons: Buttons(b),
+            ..Default::default()
+        };
         type Case = (&'static str, Vec<Packet>, Vec<Vec<Action>>);
         let cases: Vec<Case> = vec![
             (
@@ -475,7 +513,11 @@ mod tests {
             (
                 "state before presence implies connected",
                 vec![state(Buttons::A)],
-                vec![vec![Emit(Connected), IdentifyLed, Emit(State(s(Buttons::A)))]],
+                vec![vec![
+                    Emit(Connected),
+                    IdentifyLed,
+                    Emit(State(s(Buttons::A))),
+                ]],
             ),
             (
                 "duplicate state is suppressed",
@@ -512,7 +554,10 @@ mod tests {
         let t0 = Instant::now();
         let hold = Duration::from_secs(POWEROFF_HOLD_SECS);
         t.apply(state(Buttons::GUIDE), t0);
-        assert!(!t.poweroff_due(t0 + hold - Duration::from_millis(1)), "too early");
+        assert!(
+            !t.poweroff_due(t0 + hold - Duration::from_millis(1)),
+            "too early"
+        );
         assert!(t.poweroff_due(t0 + hold), "due at threshold");
         assert!(!t.poweroff_due(t0 + hold * 2), "fires once per hold");
     }

@@ -250,13 +250,24 @@ mod tests {
         }
         let none = Packet::default();
         let cases = [
-            Case { name: "empty", data: &[], want: none },
-            Case { name: "one byte", data: &[0x08], want: none },
+            Case {
+                name: "empty",
+                data: &[],
+                want: none,
+            },
+            Case {
+                name: "one byte",
+                data: &[0x08],
+                want: none,
+            },
             Case {
                 name: "no controller (observed on hardware)",
                 data: &[0x08, 0x00],
                 want: Packet {
-                    presence: Some(Presence { controller: false, headset: false }),
+                    presence: Some(Presence {
+                        controller: false,
+                        headset: false,
+                    }),
                     state: None,
                 },
             },
@@ -264,7 +275,10 @@ mod tests {
                 name: "controller connected",
                 data: &[0x08, 0x80],
                 want: Packet {
-                    presence: Some(Presence { controller: true, headset: false }),
+                    presence: Some(Presence {
+                        controller: true,
+                        headset: false,
+                    }),
                     state: None,
                 },
             },
@@ -272,7 +286,10 @@ mod tests {
                 name: "controller and headset connected",
                 data: &[0x08, 0xc0],
                 want: Packet {
-                    presence: Some(Presence { controller: true, headset: true }),
+                    presence: Some(Presence {
+                        controller: true,
+                        headset: true,
+                    }),
                     state: None,
                 },
             },
@@ -288,7 +305,11 @@ mod tests {
                 ],
                 want: none,
             },
-            Case { name: "unrelated status packet", data: &[0x00, 0x0f, 0x00, 0xf0], want: none },
+            Case {
+                name: "unrelated status packet",
+                data: &[0x00, 0x0f, 0x00, 0xf0],
+                want: none,
+            },
         ];
         for c in cases {
             assert_eq!(parse_packet(c.data), c.want, "case: {}", c.name);
@@ -300,7 +321,13 @@ mod tests {
         let cases: [(&str, u16, u8, u8, [i16; 4]); 5] = [
             ("idle", 0, 0, 0, [0, 0, 0, 0]),
             ("A pressed", Buttons::A, 0, 0, [0, 0, 0, 0]),
-            ("guide + dpad up + RB", Buttons::GUIDE | Buttons::DPAD_UP | Buttons::RB, 0, 0, [0; 4]),
+            (
+                "guide + dpad up + RB",
+                Buttons::GUIDE | Buttons::DPAD_UP | Buttons::RB,
+                0,
+                0,
+                [0; 4],
+            ),
             ("triggers full", 0, 255, 255, [0; 4]),
             ("stick extremes", 0, 0, 0, [i16::MIN, i16::MAX, -1, 1]),
         ];
@@ -356,15 +383,29 @@ mod tests {
         let mut pkt = state_packet(Buttons::B, 0, 0, [0; 4]);
         pkt[0] = 0x08;
         let got = parse_packet(&pkt);
-        assert_eq!(got.presence, Some(Presence { controller: false, headset: false }));
+        assert_eq!(
+            got.presence,
+            Some(Presence {
+                controller: false,
+                headset: false
+            })
+        );
         assert_eq!(got.state.map(|s| s.buttons), Some(Buttons(Buttons::B)));
     }
 
     #[test]
     fn commands_match_xpad() {
         let cases: [(&str, Command, Command); 6] = [
-            ("inquiry", inquiry_command(), [0x08, 0x00, 0x0f, 0xc0, 0, 0, 0, 0, 0, 0, 0, 0]),
-            ("led off", led_command(Led::Off), [0, 0, 0x08, 0x40, 0, 0, 0, 0, 0, 0, 0, 0]),
+            (
+                "inquiry",
+                inquiry_command(),
+                [0x08, 0x00, 0x0f, 0xc0, 0, 0, 0, 0, 0, 0, 0, 0],
+            ),
+            (
+                "led off",
+                led_command(Led::Off),
+                [0, 0, 0x08, 0x40, 0, 0, 0, 0, 0, 0, 0, 0],
+            ),
             (
                 "led player 3 flash",
                 led_command(Led::Player3Flash),
@@ -380,7 +421,11 @@ mod tests {
                 rumble_command(0xaa, 0x55),
                 [0x00, 0x01, 0x0f, 0xc0, 0x00, 0xaa, 0x55, 0, 0, 0, 0, 0],
             ),
-            ("power off", power_off_command(), [0x00, 0x00, 0x08, 0xc0, 0, 0, 0, 0, 0, 0, 0, 0]),
+            (
+                "power off",
+                power_off_command(),
+                [0x00, 0x00, 0x08, 0xc0, 0, 0, 0, 0, 0, 0, 0, 0],
+            ),
         ];
         for (name, got, want) in cases {
             assert_eq!(got, want, "case: {name}");
@@ -391,7 +436,11 @@ mod tests {
     fn led_for_slot_matches_xpad_identify() {
         // xpad: led_set_brightness((pad_nr % 4) + 2)
         for slot in 0..8 {
-            assert_eq!(Led::for_slot(slot) as u8, (slot % 4) as u8 + 2, "slot {slot}");
+            assert_eq!(
+                Led::for_slot(slot) as u8,
+                (slot % 4) as u8 + 2,
+                "slot {slot}"
+            );
         }
     }
 

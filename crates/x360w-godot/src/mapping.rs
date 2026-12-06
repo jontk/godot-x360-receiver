@@ -74,7 +74,10 @@ pub fn diff(prev: Option<&PadState>, next: Option<&PadState>) -> Vec<Change> {
     for (bit, button) in BUTTON_MAP {
         let (was, is) = (p.buttons.contains(bit), n.buttons.contains(bit));
         if was != is {
-            out.push(Change::Button { button, pressed: is });
+            out.push(Change::Button {
+                button,
+                pressed: is,
+            });
         }
     }
     let (pa, na) = (axis_values(p), axis_values(n));
@@ -82,7 +85,10 @@ pub fn diff(prev: Option<&PadState>, next: Option<&PadState>) -> Vec<Change> {
     let force_axes = prev.is_none() && next.is_some();
     for i in 0..AXES.len() {
         if force_axes || pa[i] != na[i] {
-            out.push(Change::Axis { axis: AXES[i], value: na[i] });
+            out.push(Change::Axis {
+                axis: AXES[i],
+                value: na[i],
+            });
         }
     }
     out
@@ -108,15 +114,36 @@ mod tests {
     #[test]
     fn axis_conversion_table() {
         let cases = [
-            ("neutral", pad(0, 0, 0, [0; 4]), [0.0, -0.0, 0.0, -0.0, 0.0, 0.0]),
-            ("full right / up", pad(0, 0, 0, [32767, 32767, 32767, 32767]), [1.0, -1.0, 1.0, -1.0, 0.0, 0.0]),
-            ("full left / down", pad(0, 0, 0, [-32768, -32768, -32768, -32768]), [-1.0, 1.0, -1.0, 1.0, 0.0, 0.0]),
-            ("triggers", pad(0, 255, 0, [0; 4]), [0.0, -0.0, 0.0, -0.0, 1.0, 0.0]),
+            (
+                "neutral",
+                pad(0, 0, 0, [0; 4]),
+                [0.0, -0.0, 0.0, -0.0, 0.0, 0.0],
+            ),
+            (
+                "full right / up",
+                pad(0, 0, 0, [32767, 32767, 32767, 32767]),
+                [1.0, -1.0, 1.0, -1.0, 0.0, 0.0],
+            ),
+            (
+                "full left / down",
+                pad(0, 0, 0, [-32768, -32768, -32768, -32768]),
+                [-1.0, 1.0, -1.0, 1.0, 0.0, 0.0],
+            ),
+            (
+                "triggers",
+                pad(0, 255, 0, [0; 4]),
+                [0.0, -0.0, 0.0, -0.0, 1.0, 0.0],
+            ),
         ];
         for (name, s, want) in cases {
             let got = axis_values(&s);
             for i in 0..6 {
-                assert!((got[i] - want[i]).abs() < 1e-6, "case {name} axis {i}: {} vs {}", got[i], want[i]);
+                assert!(
+                    (got[i] - want[i]).abs() < 1e-6,
+                    "case {name} axis {i}: {} vs {}",
+                    got[i],
+                    want[i]
+                );
             }
         }
     }
@@ -124,12 +151,20 @@ mod tests {
     #[test]
     fn button_map_covers_every_pad_button_once() {
         for bit in Buttons::ALL {
-            assert_eq!(BUTTON_MAP.iter().filter(|(b, _)| *b == bit).count(), 1, "bit {bit:#06x}");
+            assert_eq!(
+                BUTTON_MAP.iter().filter(|(b, _)| *b == bit).count(),
+                1,
+                "bit {bit:#06x}"
+            );
         }
         let mut seen: Vec<i32> = BUTTON_MAP.iter().map(|(_, j)| j.ord()).collect();
         seen.sort();
         seen.dedup();
-        assert_eq!(seen.len(), BUTTON_MAP.len(), "Godot buttons must be distinct");
+        assert_eq!(
+            seen.len(),
+            BUTTON_MAP.len(),
+            "Godot buttons must be distinct"
+        );
     }
 
     #[test]
@@ -137,26 +172,64 @@ mod tests {
         let idle = pad(0, 0, 0, [0; 4]);
         let a = pad(Buttons::A, 0, 0, [0; 4]);
         let a_lt = pad(Buttons::A, 255, 0, [0; 4]);
-        type Case = (&'static str, Option<PadState>, Option<PadState>, Vec<Change>);
+        type Case = (
+            &'static str,
+            Option<PadState>,
+            Option<PadState>,
+            Vec<Change>,
+        );
         let cases: Vec<Case> = vec![
             ("no change", Some(idle), Some(idle), vec![]),
-            ("press", Some(idle), Some(a), vec![Change::Button { button: JoyButton::A, pressed: true }]),
-            ("release", Some(a), Some(idle), vec![Change::Button { button: JoyButton::A, pressed: false }]),
-            ("axis only", Some(a), Some(a_lt), vec![Change::Axis { axis: JoyAxis::TRIGGER_LEFT, value: 1.0 }]),
+            (
+                "press",
+                Some(idle),
+                Some(a),
+                vec![Change::Button {
+                    button: JoyButton::A,
+                    pressed: true,
+                }],
+            ),
+            (
+                "release",
+                Some(a),
+                Some(idle),
+                vec![Change::Button {
+                    button: JoyButton::A,
+                    pressed: false,
+                }],
+            ),
+            (
+                "axis only",
+                Some(a),
+                Some(a_lt),
+                vec![Change::Axis {
+                    axis: JoyAxis::TRIGGER_LEFT,
+                    value: 1.0,
+                }],
+            ),
             (
                 "disconnect releases everything",
                 Some(a_lt),
                 None,
                 vec![
-                    Change::Button { button: JoyButton::A, pressed: false },
-                    Change::Axis { axis: JoyAxis::TRIGGER_LEFT, value: 0.0 },
+                    Change::Button {
+                        button: JoyButton::A,
+                        pressed: false,
+                    },
+                    Change::Axis {
+                        axis: JoyAxis::TRIGGER_LEFT,
+                        value: 0.0,
+                    },
                 ],
             ),
             (
                 "connect reports all axes",
                 None,
                 Some(idle),
-                AXES.iter().zip(axis_values(&idle)).map(|(&axis, value)| Change::Axis { axis, value }).collect(),
+                AXES.iter()
+                    .zip(axis_values(&idle))
+                    .map(|(&axis, value)| Change::Axis { axis, value })
+                    .collect(),
             ),
         ];
         for (name, prev, next, want) in cases {

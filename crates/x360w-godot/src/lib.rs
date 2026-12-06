@@ -190,7 +190,11 @@ impl Xbox360Receiver {
     #[func]
     fn get_slot_for_device(&self, device: i64) -> i64 {
         let slot = device - self.device_id_base as i64;
-        if (0..SLOT_COUNT as i64).contains(&slot) { slot } else { -1 }
+        if (0..SLOT_COUNT as i64).contains(&slot) {
+            slot
+        } else {
+            -1
+        }
     }
 
     /// Device ids of the connected controllers.
@@ -205,19 +209,35 @@ impl Xbox360Receiver {
     /// Like `Input.start_joy_vibration`, which can't reach this receiver.
     /// Magnitudes 0..1; `duration` in seconds, 0 = until `stop_vibration`.
     #[func]
-    fn start_vibration(&mut self, slot: i64, weak_magnitude: f32, strong_magnitude: f32, duration: f64) {
-        let Some(i) = self.slot_index(slot) else { return };
+    fn start_vibration(
+        &mut self,
+        slot: i64,
+        weak_magnitude: f32,
+        strong_magnitude: f32,
+        duration: f64,
+    ) {
+        let Some(i) = self.slot_index(slot) else {
+            return;
+        };
         if self.receiver.is_none() {
             return;
         }
         let to_u8 = |m: f32| (m.clamp(0.0, 1.0) * 255.0).round() as u8;
-        self.send(i, SlotCommand::Rumble { strong: to_u8(strong_magnitude), weak: to_u8(weak_magnitude) });
+        self.send(
+            i,
+            SlotCommand::Rumble {
+                strong: to_u8(strong_magnitude),
+                weak: to_u8(weak_magnitude),
+            },
+        );
         self.slots[i].vibration_left = Some(if duration > 0.0 { duration } else { -1.0 });
     }
 
     #[func]
     fn stop_vibration(&mut self, slot: i64) {
-        let Some(i) = self.slot_index(slot) else { return };
+        let Some(i) = self.slot_index(slot) else {
+            return;
+        };
         self.send(i, SlotCommand::Rumble { strong: 0, weak: 0 });
         self.slots[i].vibration_left = None;
     }
@@ -225,7 +245,9 @@ impl Xbox360Receiver {
     /// Sets the ring-of-light pattern (0–15, see the `Led` values in the README).
     #[func]
     fn set_led(&mut self, slot: i64, pattern: i64) {
-        let Some(i) = self.slot_index(slot) else { return };
+        let Some(i) = self.slot_index(slot) else {
+            return;
+        };
         if let Some(led) = led_from_index(pattern) {
             self.send(i, SlotCommand::Led(led));
         }
@@ -254,7 +276,9 @@ impl Xbox360Receiver {
         right_x: i64,
         right_y: i64,
     ) {
-        let Some(i) = self.slot_index(slot) else { return };
+        let Some(i) = self.slot_index(slot) else {
+            return;
+        };
         let c16 = |v: i64| v.clamp(i16::MIN as i64, i16::MAX as i64) as i16;
         let c8 = |v: i64| v.clamp(0, 255) as u8;
         let state = PadState {
@@ -272,7 +296,9 @@ impl Xbox360Receiver {
     /// Test hook: simulates a controller turning on or off.
     #[func]
     fn simulate_connection(&mut self, slot: i64, connected: bool) {
-        let Some(i) = self.slot_index(slot) else { return };
+        let Some(i) = self.slot_index(slot) else {
+            return;
+        };
         self.handle(if connected {
             Event::ControllerConnected { slot: i }
         } else {
@@ -307,7 +333,10 @@ impl Xbox360Receiver {
                 let msg = GString::from(&e.to_string());
                 // Only log when the reason changes, not every retry.
                 if msg != self.last_error {
-                    godot_print!("Xbox360Receiver: {msg} (retrying every {}s)", self.reconnect_interval);
+                    godot_print!(
+                        "Xbox360Receiver: {msg} (retrying every {}s)",
+                        self.reconnect_interval
+                    );
                     self.last_error = msg;
                 }
             }
@@ -343,7 +372,9 @@ impl Xbox360Receiver {
                 if self.slots[slot].state.is_none() {
                     self.apply(slot, Some(PadState::default()));
                     let device = self.get_device_id(slot as i64);
-                    self.signals().controller_connected().emit(slot as i64, device);
+                    self.signals()
+                        .controller_connected()
+                        .emit(slot as i64, device);
                 }
             }
             Event::ControllerDisconnected { slot } => {
@@ -351,7 +382,9 @@ impl Xbox360Receiver {
                     self.apply(slot, None);
                     self.slots[slot].vibration_left = None;
                     let device = self.get_device_id(slot as i64);
-                    self.signals().controller_disconnected().emit(slot as i64, device);
+                    self.signals()
+                        .controller_disconnected()
+                        .emit(slot as i64, device);
                 }
             }
             Event::State { slot, state } => {
@@ -416,8 +449,22 @@ impl Xbox360Receiver {
 fn led_from_index(i: i64) -> Option<Led> {
     use Led::*;
     const ALL: [Led; 16] = [
-        Off, AllBlink, Player1Flash, Player2Flash, Player3Flash, Player4Flash, Player1, Player2,
-        Player3, Player4, Rotate, Blink, SlowBlink, RotateTwo, PersistentSlowBlink, BlinkOnce,
+        Off,
+        AllBlink,
+        Player1Flash,
+        Player2Flash,
+        Player3Flash,
+        Player4Flash,
+        Player1,
+        Player2,
+        Player3,
+        Player4,
+        Rotate,
+        Blink,
+        SlowBlink,
+        RotateTwo,
+        PersistentSlowBlink,
+        BlinkOnce,
     ];
     usize::try_from(i).ok().and_then(|i| ALL.get(i).copied())
 }
