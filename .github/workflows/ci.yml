@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.6.3"
+
+jobs:
+  test:
+    name: Test (macOS, universal)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: x86_64-apple-darwin, aarch64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Unit tests
+        run: cargo test
+
+      - name: Build universal dylib
+        run: scripts/build.sh universal
+
+      - name: Install Godot
+        run: echo "GODOT=$(scripts/ci/install-godot.sh "$GODOT_VERSION" "$RUNNER_TEMP/godot")" >> "$GITHUB_ENV"
+
+      - name: Godot integration test
+        run: scripts/ci/godot-test.sh "$GODOT"

@@ -1,10 +1,5 @@
-# Project-local overrides.
-# - jobs: the global ~/.cargo/config.toml sets `jobs = "auto"`, which cargo rejects.
-# - linker: a Nix gcc `cc` earlier in PATH can't find the macOS SDK libs (-liconv);
-#   use Apple's toolchain shim explicitly.
-[build]
-jobs = "default"
-
+# Link with Apple's toolchain explicitly, so a non-Apple `cc` earlier in PATH
+# (e.g. from Nix or Homebrew GCC) can't break linking against the macOS SDK.
 [target.x86_64-apple-darwin]
 linker = "/usr/bin/cc"
 

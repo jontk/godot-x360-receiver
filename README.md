@@ -26,29 +26,13 @@ scripts/                build.sh, install.sh
 `x360w-protocol` has no Godot or USB dependencies on purpose. It is the part
 that carries over to a future system-wide DriverKit driver (see Roadmap).
 
-## Build
+## Install
 
-Requires Rust 1.94+ and Godot 4.6+.
-
-```sh
-scripts/build.sh            # release build → addons/x360_receiver/bin/
-scripts/build.sh debug
-```
-
-`.cargo/config.toml` pins the linker to `/usr/bin/cc` (a Nix `cc` on PATH can't link
-against the macOS SDK) and overrides an invalid global `build.jobs` value.
-
-## Use in a project
-
-The addon folder includes a prebuilt `bin/libx360w_godot.dylib`, so copying
-`addons/x360_receiver/` into a project is enough. No Rust is needed. The committed build is
-currently **x86_64 (Intel) only**. After changing Rust code, run `scripts/build.sh` and commit
-the updated dylib with it.
-
-```sh
-scripts/install.sh /path/to/project          # symlink (updates when you rebuild)
-scripts/install.sh /path/to/project --copy   # standalone copy
-```
+1. Download `x360_receiver-vX.Y.Z.zip` from the
+   [latest release](https://github.com/jontk/godot-x360-receiver/releases/latest).
+2. Extract it in your Godot 4.6+ project root. That creates `addons/x360_receiver/`.
+3. Commit the folder with your project. The prebuilt `bin/libx360w_godot.dylib` is a
+   universal binary (Intel + Apple Silicon), so no Rust toolchain is needed.
 
 Then go to **Project → Project Settings → Plugins** and enable *Xbox 360 Wireless Receiver*.
 This adds the `X360Receiver` autoload. Controllers appear as joypad devices
@@ -88,8 +72,31 @@ LED patterns: 0 off, 1 all blink, 2–5 player 1–4 flash then on, 6–9 player
 - The node runs with `PROCESS_MODE_ALWAYS` (unless you set another mode), so controllers keep
   working in pause menus.
 - Headset interfaces are ignored. Battery level isn't decoded yet.
-- macOS only (x86_64 built; add `aarch64-apple-darwin` + `lipo` for Apple Silicon).
-  Linux and Windows already have drivers.
+- macOS only (universal binary). Linux and Windows already have drivers. The Apple Silicon
+  half is built and tested in CI, but hasn't been tested with a real receiver yet.
+
+## Build from source
+
+Requires Rust 1.94+ and Godot 4.6+.
+
+```sh
+scripts/build.sh              # release build for this Mac → addons/x360_receiver/bin/
+scripts/build.sh debug
+scripts/build.sh universal    # x86_64 + arm64 via lipo (what releases ship)
+                              # needs: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+scripts/install.sh /path/to/project          # symlink the addon into a project (development)
+scripts/install.sh /path/to/project --copy   # or copy it
+```
+
+`.cargo/config.toml` pins the linker to Apple's `/usr/bin/cc`, so a non-Apple `cc` on PATH
+can't break linking.
+
+## Releasing
+
+Run the **Release** workflow from the Actions tab with a version such as `0.2.0`. It runs
+the tests, builds the universal dylib, commits it to `addons/x360_receiver/bin/` with the
+version bump, tags `v0.2.0` and publishes a release with the addon zip. CI runs fmt, clippy,
+unit tests, the universal build and the headless Godot test on every push and PR.
 
 ## Test
 

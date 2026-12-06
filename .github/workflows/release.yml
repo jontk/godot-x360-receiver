@@ -1,0 +1,88 @@
+name: Release
+
+# Run from the Actions tab. Builds the universal dylib, tests it, commits it into
+# addons/x360_receiver/bin together with the version bump, tags vX.Y.Z and
+# publishes a GitHub release with the ready-to-use addon zip attached.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 0.2.0 (no leading v)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.6.3"
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Validate version
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must be X.Y.Z"; exit 1; }
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
+            echo "tag v$VERSION already exists"; exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin, aarch64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Set version
+        run: |
+          sed -i '' -E "/^\[workspace\.package\]/,/^\[/ s/^version = \".*\"/version = \"$VERSION\"/" Cargo.toml
+          sed -i '' -E "s/^version=\".*\"/version=\"$VERSION\"/" addons/x360_receiver/plugin.cfg
+          grep "^version" Cargo.toml addons/x360_receiver/plugin.cfg
+
+      - name: Unit tests
+        run: cargo test
+
+      - name: Build universal dylib
+        run: scripts/build.sh universal
+
+      - name: Install Godot
+        run: echo "GODOT=$(scripts/ci/install-godot.sh "$GODOT_VERSION" "$RUNNER_TEMP/godot")" >> "$GITHUB_ENV"
+
+      - name: Godot integration test
+        run: scripts/ci/godot-test.sh "$GODOT"
+
+      - name: Commit and tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.toml Cargo.lock addons/x360_receiver/plugin.cfg
+          git add -f addons/x360_receiver/bin/libx360w_godot.dylib
+          git commit -m "release: v$VERSION"
+          git tag "v$VERSION"
+          git push origin HEAD:main "v$VERSION"
+
+      - name: Package addon
+        run: |
+          pkg="$RUNNER_TEMP/pkg"
+          mkdir -p "$pkg/addons"
+          cp -R addons/x360_receiver "$pkg/addons/"
+          cp LICENSE README.md "$pkg/addons/x360_receiver/"
+          (cd "$pkg" && zip -qr "$GITHUB_WORKSPACE/x360_receiver-v$VERSION.zip" addons)
+          unzip -l "x360_receiver-v$VERSION.zip"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" "x360_receiver-v$VERSION.zip" \
+            --title "v$VERSION" --generate-notes \
+            --notes "Extract into your Godot 4.6+ project root (creates addons/x360_receiver/), then enable the plugin in Project Settings → Plugins. macOS universal (Intel + Apple Silicon)."
