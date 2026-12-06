@@ -1,0 +1,4 @@
+[gd_scene format=3]
+
+[node name="X360Receiver" type="Xbox360Receiver"]
+process_mode = 3

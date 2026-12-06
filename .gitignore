@@ -1,0 +1,6 @@
+/target
+addons/x360_receiver/bin/*.dylib
+addons/x360_receiver/bin/*.dSYM
+demo/.godot/
+.DS_Store
+tests/godot/.godot/

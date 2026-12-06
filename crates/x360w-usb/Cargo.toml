@@ -1,0 +1,11 @@
+[package]
+name = "x360w-usb"
+description = "User-space USB transport for the Xbox 360 Wireless Receiver (nusb, no driver required)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+x360w-protocol.workspace = true
+nusb.workspace = true

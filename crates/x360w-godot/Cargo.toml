@@ -1,0 +1,15 @@
+[package]
+name = "x360w-godot"
+description = "Godot 4.6+ GDExtension exposing Xbox 360 Wireless Receiver controllers as Godot joypad input"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+x360w-protocol.workspace = true
+x360w-usb.workspace = true
+godot.workspace = true

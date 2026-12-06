@@ -1,0 +1,9 @@
+[package]
+name = "x360w-protocol"
+description = "Xbox 360 Wireless Receiver wire protocol: packet parsing and command encoding (no_std, no deps)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]

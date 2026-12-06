@@ -1,0 +1,8 @@
+; Headless integration tests for the GDExtension. No autoload, no USB.
+
+config_version=5
+
+[application]
+
+config/name="X360 Receiver Tests"
+config/features=PackedStringArray("4.6")
