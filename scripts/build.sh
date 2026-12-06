@@ -4,6 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 profile="${1:-release}"
+# Strip local absolute paths (home dir, checkout) from panic messages in the
+# binary, since bin/ is committed.
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$HOME/.cargo/registry/src=crates --remap-path-prefix=$HOME/.rustup=rustup --remap-path-prefix=$PWD=."
 case "$profile" in
   release) cargo build -p x360w-godot --release ;;
   debug)   cargo build -p x360w-godot ;;

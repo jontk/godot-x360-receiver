@@ -1,0 +1,3 @@
+# Binaries intentionally committed (read by the pre-commit hook).
+# Prebuilt GDExtension library so the addon works when copied into a project.
+addons/x360_receiver/bin/*.dylib

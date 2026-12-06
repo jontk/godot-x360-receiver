@@ -1,5 +1,7 @@
 /target
-addons/x360_receiver/bin/*.dylib
+# The prebuilt library is committed so the addon works when copied into a project
+# (re-included in case a global gitignore excludes *.dylib).
+!addons/x360_receiver/bin/*.dylib
 addons/x360_receiver/bin/*.dSYM
 demo/.godot/
 .DS_Store

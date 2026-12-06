@@ -40,6 +40,11 @@ against the macOS SDK) and overrides an invalid global `build.jobs` value.
 
 ## Use in a project
 
+The addon folder includes a prebuilt `bin/libx360w_godot.dylib`, so copying
+`addons/x360_receiver/` into a project is enough. No Rust is needed. The committed build is
+currently **x86_64 (Intel) only**. After changing Rust code, run `scripts/build.sh` and commit
+the updated dylib with it.
+
 ```sh
 scripts/install.sh /path/to/project          # symlink (updates when you rebuild)
 scripts/install.sh /path/to/project --copy   # standalone copy
