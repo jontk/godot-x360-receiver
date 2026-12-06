@@ -125,3 +125,7 @@ needs to live in a DriverKit extension that publishes each slot as a HID gamepad
 is `no_std` and dependency-free. Distribution needs Apple-granted DriverKit
 USB/HID entitlements, which are tied to a vendor ID. Without them, a dext only loads
 with SIP disabled and `systemextensionsctl developer on`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
